@@ -306,4 +306,102 @@ export function createSaikiModel(initialOutfit = 'school') {
   const leftLapel = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.04), accentMat);
   leftLapel.position.set(-0.11, 0.24, 0.29);
   leftLapel.rotation.z = -0.22;
-  const rightLapel = new THREE.Mesh(new THREE.BoxGeometry(0.11
+  const rightLapel = new THREE.Mesh(new THREE.BoxGeometry(0.11  , 0.28, 0.04), accentMat);
+  rightLapel.position.set(0.11, 0.24, 0.29);
+  rightLapel.rotation.z = 0.22;
+  shouldersGroup.add(leftLapel, rightLapel);
+
+  const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.14, 0.04), accentMat);
+  pocket.position.set(-0.15, 0.04, 0.3);
+  shouldersGroup.add(pocket);
+
+  const leftStripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.74, 0.08), trimMat);
+  leftStripe.position.set(-0.3, 0.02, 0);
+  const rightStripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.74, 0.08), trimMat);
+  rightStripe.position.set(0.3, 0.02, 0);
+  shouldersGroup.add(leftStripe, rightStripe);
+
+  const auraRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.018, 8, 32), trimMat);
+  auraRing.rotation.x = Math.PI / 2;
+  auraRing.position.y = 0.16;
+  shouldersGroup.add(auraRing);
+
+  function buildArm(side) {
+    const sign = side === 'left' ? -1 : 1;
+    const pivot = new THREE.Group();
+    pivot.position.set(sign * 0.39, 0.27, 0);
+
+    const shoulderJoint = new THREE.Mesh(new THREE.SphereGeometry(0.135, 14, 12), torsoMat);
+    pivot.add(shoulderJoint);
+
+    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.105, 0.34, 12), torsoMat);
+    upperArm.position.y = -0.19;
+    pivot.add(upperArm);
+
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.112, 0.06, 12), accentMat);
+    cuff.position.y = -0.35;
+    pivot.add(cuff);
+
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.088, 0.28, 12), skinMat);
+    forearm.position.y = -0.5;
+    pivot.add(forearm);
+
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), skinMat);
+    hand.position.y = -0.66;
+    pivot.add(hand);
+
+    return { pivot, cuff };
+  }
+
+  const leftArm = buildArm('left');
+  const rightArm = buildArm('right');
+  shouldersGroup.add(leftArm.pivot, rightArm.pivot);
+
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 2.13, 0);
+
+  const headCore = new THREE.Mesh(new THREE.SphereGeometry(0.326, 20, 18), skinMat);
+  headCore.scale.set(0.96, 1.07, 0.99);
+  headCore.position.y = 0.03;
+  headGroup.add(headCore);
+
+  [-1, 1].forEach((sign) => {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.064, 10, 10), earMat);
+    ear.scale.set(0.55, 1.15, 0.85);
+    ear.position.set(sign * 0.312, -0.03, -0.01);
+    headGroup.add(ear);
+  });
+
+  function buildEye(sign) {
+    const eye = new THREE.Group();
+    eye.position.set(sign * 0.122, -0.01, 0.308);
+    const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), eyeWhiteMat);
+    sclera.scale.set(1.18, 0.78, 0.45);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), pupilMat);
+    pupil.position.set(0, 0, 0.018);
+    eye.add(sclera, pupil);
+    return eye;
+  }
+  headGroup.add(buildEye(-1), buildEye(1));
+
+  const lensGeo = new THREE.BoxGeometry(0.195, 0.102, 0.012);
+  const frameGeo = new THREE.BoxGeometry(0.214, 0.122, 0.01);
+  const leftFrame = new THREE.Mesh(frameGeo, frameMat);
+  leftFrame.position.set(-0.122, -0.01, 0.33);
+  const rightFrame = new THREE.Mesh(frameGeo, frameMat);
+  rightFrame.position.set(0.122, -0.01, 0.33);
+  const leftLens = new THREE.Mesh(lensGeo, glassesMat);
+  leftLens.position.set(-0.122, -0.01, 0.337);
+  const rightLens = new THREE.Mesh(lensGeo, glassesMat);
+  rightLens.position.set(0.122, -0.01, 0.337);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.026, 0.014), frameMat);
+  bridge.position.set(0, 0.002, 0.332);
+  headGroup.add(leftFrame, rightFrame, leftLens, rightLens, bridge);
+
+  const hairShell = new THREE.Mesh(buildHairShellGeometry(), hairMat);
+  hairShell.position.y = 0.045;
+  headGroup.add(hairShell);
+
+  const leftLimiter = buildLimiter(-1, limiterMountMat, limiterStemMat, limiterBallMat);
+  const rightLimiter = buildLimiter(1, limiterMountMat, limiterStemMat, limiterBallMat);
+
