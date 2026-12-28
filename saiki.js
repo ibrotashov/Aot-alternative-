@@ -306,7 +306,7 @@ export function createSaikiModel(initialOutfit = 'school') {
   const leftLapel = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.04), accentMat);
   leftLapel.position.set(-0.11, 0.24, 0.29);
   leftLapel.rotation.z = -0.22;
-  const rightLapel = new THREE.Mesh(new THREE.BoxGeometry(0.11  , 0.28, 0.04), accentMat);
+  const rightLapel = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.04), accentMat);
   rightLapel.position.set(0.11, 0.24, 0.29);
   rightLapel.rotation.z = 0.22;
   shouldersGroup.add(leftLapel, rightLapel);
