@@ -91,4 +91,65 @@ function buildHairInstancedMesh() {
   const STRAND_COUNT = 1000;
   const CROWN_COUNT = 150;
   const BACK_SIDE_COUNT = 750;
-  // Оставшиеся 100 пря
+
+  const strandGeo = new THREE.ConeGeometry(0.026, 1.0, 4, 1, false);
+  strandGeo.translate(0, 0.5, 0);
+
+  const hairMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.54,
+    metalness: 0.04,
+  });
+
+  const mesh = new THREE.InstancedMesh(strandGeo, hairMat, STRAND_COUNT);
+  mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+
+  const palette = [
+    new THREE.Color(0xf28ab6),
+    new THREE.Color(0xe879a9),
+    new THREE.Color(0xd35f92),
+  ];
+
+  const dummy = new THREE.Object3D();
+  const dir = new THREE.Vector3();
+  const tangent = new THREE.Vector3();
+  const crossAxis = new THREE.Vector3();
+  const upRef = new THREE.Vector3(0, 1, 0);
+  const fallbackAxis = new THREE.Vector3(1, 0, 0);
+  const qAlign = new THREE.Quaternion();
+  const qTilt = new THREE.Quaternion();
+  const color = new THREE.Color();
+
+  const rx = 0.325;
+  const ry = 0.36;
+  const rz = 0.335;
+
+  for (let i = 0; i < STRAND_COUNT; i += 1) {
+    const r1 = seededHash(i * 7 + 11);
+    const r2 = seededHash(i * 13 + 29);
+    const r3 = seededHash(i * 17 + 47);
+    const r4 = seededHash(i * 23 + 73);
+    const r5 = seededHash(i * 31 + 97);
+
+    let theta;
+    let phi;
+    let length;
+    let thickness;
+    let backBias;
+
+    if (i < CROWN_COUNT) {
+      theta = r1 * Math.PI * 2;
+      phi = Math.acos(1 - r2 * 0.24);
+      length = 0.11 + r3 * 0.06;
+      thickness = 0.85 + r4 * 0.45;
+      backBias = 0.42 + r5 * 0.22;
+    } else if (i < CROWN_COUNT + BACK_SIDE_COUNT) {
+      const sideSign = r1 < 0.5 ? -1 : 1;
+      const arcSpan = Math.PI - 1.02;
+      theta = sideSign * (Math.PI - r2 * arcSpan);
+
+      const minPhi = 0.62;
+      const maxPhi = 2.18;
+      phi = minPhi + Math.pow(r3, 0.88) * (maxPhi - minPhi);
+
+      const nearNeck = Math.max(
