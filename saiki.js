@@ -87,156 +87,147 @@ function seededHash(n) {
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
 }
 
-function buildStrandRibbonGeometry() {
-  const SEGMENTS_LEN = 6;
-  const SEGMENTS_WIDTH = 2;
-  const positions = [];
-  const uvs = [];
-  const indices = [];
+function buildHairCapGeometry() {
+  const rx = 0.344;
+  const ry = 0.376;
+  const rz = 0.352;
 
-  for (let i = 0; i <= SEGMENTS_LEN; i += 1) {
-    const t = i / SEGMENTS_LEN;
-    const widthProfile =
-      t < 0.72
-        ? 1.0 - 0.36 * (t / 0.72)
-        : Math.max(0.08, 0.64 * Math.cos(((t - 0.72) / 0.28) * (Math.PI * 0.46)));
-    const curveZ = Math.pow(t, 1.45) *     0.048 - Math.sin(t * Math.PI) * 0.014;
-    const curveY = -Math.pow(t, 1.8) * 0.015;
+  const geo = new THREE.SphereGeometry(1, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.68);
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
 
-    for (let j = 0; j <= SEGMENTS_WIDTH; j += 1) {
-      const s = j / SEGMENTS_WIDTH - 0.5;
-      const x = s * 0.088 * widthProfile;
-      const arch = (1 - 4 * s * s) * 0.012 * (1 - t * 0.65);
-      positions.push(x, t + curveY + arch, curveZ + arch);
-      uvs.push(j / SEGMENTS_WIDTH, t);
+  for (let i = 0; i < pos.count; i += 1) {
+    v.fromBufferAttribute(pos, i);
+    const nx = v.x;
+    const ny = v.y;
+    const nz = v.z;
+
+    // Срезаем передний край колпака выше линии бровей/очков, чтобы не было дыр и ступеньки.
+    const frontFactor = Math.max(0, nz);
+    const frontLift = frontFactor * 0.24;
+    const backDrop = Math.max(0, -nz) * 0.14;
+
+    // Лёгкая зубчатость нижнего края по дуге затылка.
+    const angle = Math.atan2(nx, -nz);
+    const saw = ny < -0.25 ? Math.sin(angle * 14) * 0.028 * Math.max(0, -nz) : 0;
+
+    v.x = nx * rx;
+    v.y = (ny + frontLift * 0.55 - backDrop * 0.35) * ry + saw;
+    v.z = nz * rz;
+
+    // Слегка приподнимаем лобную кромку над очками.
+    if (nz > 0.35 && v.y < 0.14) {
+      v.y = 0.14 + (nz - 0.35) * 0.12;
     }
+
+    pos.setXYZ(i, v.x, v.y, v.z);
   }
 
-  const row = SEGMENTS_WIDTH + 1;
-  for (let i = 0; i < SEGMENTS_LEN; i += 1) {
-    for (let j = 0; j < SEGMENTS_WIDTH; j += 1) {
-      const a = i * row + j;
-      const b = a + 1;
-      const c = a + row;
-      const d = c + 1;
-      indices.push(a, c, b, b, c, d);
-    }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildSilhouetteShardGeometry() {
+  const segLen = 4;
+  const positions = [];
+  const indices = [];
+
+  for (let i = 0; i <= segLen; i += 1) {
+    const t = i / segLen;
+    const halfW = (1 - Math.pow(t, 1.35)) * 0.044 + 0.004;
+    const curveZ = Math.sin(t * Math.PI) * 0.014 - Math.pow(t, 1.6) * 0.022;
+    positions.push(-halfW, -t, curveZ, halfW, -t, curveZ);
+  }
+
+  for (let i = 0; i < segLen; i += 1) {
+    const a = i * 2;
+    const b = a + 1;
+    const c = a + 2;
+    const d = a + 3;
+    indices.push(a, c, b, b, c, d);
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
   return geo;
 }
 
-function buildHairInstancedMesh() {
-  const STRAND_COUNT = 1000;
-  const CROWN_COUNT = 160;
-  const BANG_COUNT = 100;
-  const SIDE_EAR_COUNT = 140;
+function buildHairSilhouetteInstancedMesh() {
+  const COUNT = 260; // До 1000 по ТЗ; 260 прядей дают чёткий силуэт поверх колпака за 1 draw call.
+  const BANG_COUNT = 88;
+  const SIDE_EAR_COUNT = 84;
+  // Остальные 88 — зубчики по нижнему краю затылка и у висков.
 
-  const ribbonGeo = buildStrandRibbonGeometry();
+  const shardGeo = buildSilhouetteShardGeometry();
   const hairMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    roughness: 0.56,
+    roughness: 0.48,
     metalness: 0.04,
     side: THREE.DoubleSide,
   });
 
-  const mesh = new THREE.InstancedMesh(ribbonGeo, hairMat, STRAND_COUNT);
+  const mesh = new THREE.InstancedMesh(shardGeo, hairMat, COUNT);
   mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
 
   const palette = [
-    new THREE.Color(0xf493bc),
-    new THREE.Color(0xe879a9),
-    new THREE.Color(0xd25c90),
+    new THREE.Color(0xf26aa7),
+    new THREE.Color(0xe64990),
+    new THREE.Color(0xd33b81),
   ];
 
   const dummy = new THREE.Object3D();
   const normal = new THREE.Vector3();
-  const flowDir = new THREE.Vector3();
-  const basisX = new THREE.Vector3();
-  const basisZ = new THREE.Vector3();
-  const basisMat = new THREE.Matrix4();
-  const qTilt = new THREE.Quaternion();
   const color = new THREE.Color();
 
-  const rx = 0.326;
-  const ry = 0.358;
-  const rz = 0.334;
+  const rx = 0.342;
+  const ry = 0.372;
+  const rz = 0.348;
 
-  const limiterTheta = 1.48;
-  const limiterPhi = 0.96;
-
-  for (let i = 0; i < STRAND_COUNT; i += 1) {
-    const r1 = seededHash(i * 7 + 11);
-    const r2 = seededHash(i * 13 + 29);
-    const r3 = seededHash(i * 17 + 47);
-    const r4 = seededHash(i * 23 + 73);
-    const r5 = seededHash(i * 31 + 97);
+  for (let i = 0; i < COUNT; i += 1) {
+    const r1 = seededHash(i * 7 + 19);
+    const r2 = seededHash(i * 13 + 41);
+    const r3 = seededHash(i * 17 + 67);
+    const r4 = seededHash(i * 29 + 89);
 
     let theta = 0;
-    let phi = 0.5;
-    let length = 0.16;
-    let widthScale = 1.0;
-    let thickScale = 1.0;
-    let tangentPitch = 1.18;
-    let yawJitter = 0;
+    let phi = 1.0;
+    let len = 0.16;
+    let width = 1.0;
+    let tiltOut = 0.12;
+    let yaw = 0;
 
-    if (i < CROWN_COUNT) {
-      const u = (i + 0.5) / CROWN_COUNT;
-      theta = r1 * Math.PI * 2;
-      phi = Math.acos(1 - Math.pow(u, 0.85) * 0.27);
-      length = 0.11 + r2 * 0.05;
-      widthScale = 1.15 + r3 * 0.55;
-      thickScale = 0.85 + r4 * 0.5;
-      tangentPitch = 1.24 + (r5 - 0.5) * 0.18;
-      yawJitter = (r3 - 0.5) * 0.45;
-    } else if (i < CROWN_COUNT + BANG_COUNT) {
-      const t = (i - CROWN_COUNT) / BANG_COUNT;
-      const baseAngle = (t - 0.5) * 1.46;
-      theta = baseAngle + (r1 - 0.5) * 0.08;
-      phi = 0.72 + r2 * 0.28;
-      const edgeArch = Math.min(1, Math.abs(theta) / 0.73);
-      length = 0.15 + edgeArch * 0.08 + r3 * 0.065;
-      widthScale = 0.72 + r4 * 0.55;
-      thickScale = 0.52 + r5 * 0.35;
-      tangentPitch = 1.12 + (r3 - 0.5) * 0.14;
-      yawJitter = theta * 0.22 + (r4 - 0.5) * 0.18;
-    } else if (i < CROWN_COUNT + BANG_COUNT + SIDE_EAR_COUNT) {
-      const sideSign = i % 2 === 0 ? -1 : 1;
-      const localIdx = Math.floor((i - CROWN_COUNT - BANG_COUNT) / 2);
-      const halfCount = Math.max(1, SIDE_EAR_COUNT / 2);
-      const u = localIdx / halfCount;
-
-      theta = sideSign * (1.26 + r1 * 0.46);
-      phi = 0.88 + u * 0.48 + (r2 - 0.5) * 0.07;
-
-      const dTheta = Math.abs(Math.abs(theta) - limiterTheta);
-      const dPhi = Math.abs(phi - limiterPhi);
-      if (dTheta < 0.14 && dPhi < 0.14) {
-        theta += sideSign * (phi < limiterPhi ? -0.14 : 0.14);
-      }
-
-      const nearTip = Math.max(0, (phi - 1.12) / 0.26);
-      length = 0.14 + (1 - nearTip * 0.45) * 0.07 + r3 * 0.04;
-      widthScale = 0.95 + r4 * 0.52;
-      thickScale = 0.65 + r5 * 0.4;
-      tangentPitch = 1.38 + (r2 - 0.5) * 0.12;
-      yawJitter = (r3 - 0.5) * 0.22;
+    if (i < BANG_COUNT) {
+      // Чёлка над зелёными очками: плотная, слегка рваная, без проплешины по центру.
+      const t = (i + 0.5) / BANG_COUNT;
+      theta = (t - 0.5) * 1.48 + (r1 - 0.5) * 0.045;
+      phi = 0.86 + r2 * 0.14;
+      const arch = Math.min(1, Math.abs(theta) / 0.74);
+      len = 0.12 + arch * 0.075 + r3 * 0.065;
+      width = 0.78 + r4 * 0.52;
+      tiltOut = 0.08 + r2 * 0.08;
+      yaw = -theta * 0.25 + (r3 - 0.5) * 0.14;
+    } else if (i < BANG_COUNT + SIDE_EAR_COUNT) {
+      // Бока и контакт с ушами: до уровня чуть ниже кончика ушей, без «бороды» вниз.
+      const side = i % 2 === 0 ? -1 : 1;
+      const localU = ((i - BANG_COUNT) >> 1) / (SIDE_EAR_COUNT >> 1);
+      theta = side * (1.18 + localU * 0.58 + (r1 - 0.5) * 0.06);
+      phi = 0.96 + r2 * 0.24;
+      len = 0.11 + (1 - Math.abs(localU - 0.5) * 0.6) * 0.06 + r3 * 0.04;
+      width = 0.86 + r4 * 0.44;
+      tiltOut = 0.16 + r2 * 0.08;
+      yaw = side * 0.16 + (r3 - 0.5) * 0.12;
     } else {
-      const sideSign = r1 < 0.5 ? -1 : 1;
-      theta = sideSign * (Math.PI - Math.pow(r2, 0.82) * 1.44);
-      phi = 0.64 + Math.pow(r3, 0.9) * 1.54;
-
-      const neckTaper = phi > 1.85 ? 1 - (phi - 1.85) * 0.95 : 1;
-      length = (0.17 + Math.max(0, (phi - 1.2) * 0.08) + r4 * 0.065) * Math.max(0.55, neckTaper);
-      widthScale = 1.15 + r5 * 0.72;
-      thickScale = 0.82 + r3 * 0.58;
-      tangentPitch = 1.34 + (r4 - 0.5) * 0.14;
-      yawJitter = (r1 - 0.5) * 0.25;
+      // Зубчики по нижнему краю затылка.
+      const u = (i - BANG_COUNT - SIDE_EAR_COUNT + 0.5) / (COUNT - BANG_COUNT - SIDE_EAR_COUNT);
+      const side = r1 < 0.5 ? -1 : 1;
+      theta = side * (Math.PI - u * 1.38);
+      phi = 1.66 + r2 * 0.24;
+      len = 0.08 + r3 * 0.06;
+      width = 1.05 + r4 * 0.55;
+      tiltOut = 0.22 + r2 * 0.1;
+      yaw = (r3 - 0.5) * 0.18;
     }
 
     const sinPhi = Math.sin(phi);
@@ -244,44 +235,22 @@ function buildHairInstancedMesh() {
     const sinTheta = Math.sin(theta);
     const cosTheta = Math.cos(theta);
 
-    const px = (rx - 0.012) * sinPhi * sinTheta;
-    const py = (ry - 0.012) * cosPhi;
-    const pz = (rz - 0.012) * sinPhi * cosTheta;
+    const px = rx * sinPhi * sinTheta;
+    const py = ry * cosPhi + 0.03;
+    const pz = rz * sinPhi * cosTheta;
 
-    normal.set(px / (rx * rx), py / (ry * ry), pz / (rz * rz)).normalize();
+    normal.set(px / (rx * rx), (py - 0.03) / (ry * ry), pz / (rz * rz)).normalize();
 
-    flowDir
-      .set(sinTheta * 0.42, -0.88, cosTheta < 0 ? -0.45 : 0.12)
-      .addScaledVector(normal, -normal.dot(flowDir))
-      .normalize();
-
-    basisX.crossVectors(flowDir, normal);
-    if (basisX.lengthSq() < 1e-5) {
-      basisX.set(1, 0, 0);
-    } else {
-      basisX.normalize();
-    }
-    basisZ.crossVectors(basisX, flowDir).normalize();
-
-    basisMat.makeBasis(basisX, flowDir, basisZ);
-    dummy.position.set(px, py + 0.03, pz);
-    dummy.quaternion.setFromRotationMatrix(basisMat);
-
-    qTilt.setFromAxisAngle(basisX, -(tangentPitch - Math.PI * 0.5));
-    dummy.quaternion.multiply(qTilt);
-    dummy.rotateY(yawJitter);
-
-    const isCluster = r5 > 0.66;
-    const sx = widthScale * (isCluster ? 1.18 : 0.96);
-    const sz = thickScale * (isCluster ? 1.55 : 0.62);
-    dummy.scale.set(sx, length, sz);
+    dummy.position.set(px, py, pz);
+    dummy.lookAt(px + normal.x, py + normal.y, pz + normal.z);
+    dummy.rotateX(-Math.PI * 0.5 + tiltOut);
+    dummy.rotateY(yaw);
+    dummy.scale.set(width, len, 1);
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
 
-    const toneIdx = Math.min(palette.length - 1, Math.floor(r3 * palette.length));
-    color
-      .copy(palette[toneIdx])
-      .offsetHSL((r4 - 0.5) * 0.018, (r5 - 0.5) * 0.05, (r2 - 0.5) * 0.045);
+    const cIdx = Math.min(palette.length - 1, Math.floor(r4 * palette.length));
+    color.copy(palette[cIdx]).offsetHSL((r3 - 0.5) * 0.012, 0, (r2 - 0.5) * 0.03);
     mesh.setColorAt(i, color);
   }
 
@@ -290,57 +259,67 @@ function buildHairInstancedMesh() {
   return mesh;
 }
 
-function buildLimiter(sign, limiterPlugMat, limiterStemMat, limiterTipMat) {
+function buildLimiter(sign, limiterMountMat, limiterStemMat, limiterBallMat) {
   const group = new THREE.Group();
-  group.position.set(sign * 0.305, 0.255, 0.03);
-  group.rotation.z = -sign * 0.48;
-  group.rotation.x = -0.06;
+  // Посадка у верхнего края висков, чтобы шарики и стержни чётко читались поверх волос.
+  group.position.set(sign * 0.315, 0.22, 0.04);
+  group.rotation.z = -sign * 0.58;
 
-  const rootPlug = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), limiterPlugMat);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.016, 0.23, 6), limiterStemMat);
-  stem.position.y = 0.115;
-  const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.04, 0), limiterTipMat);
-  tip.position.y = 0.255;
+  // Белое крепление у виска (как на референсах).
+  const mount = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.145, 0.055), limiterMountMat);
+  mount.position.set(0, 0.02, 0.01);
+  mount.rotation.z = sign * 0.22;
 
-  group.add(rootPlug, stem, tip);
-  return { group, tip };
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.014, 0.17, 8), limiterStemMat);
+  stem.position.set(0, 0.13, 0.01);
+
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.072, 14, 12), limiterBallMat);
+  ball.position.set(0, 0.24, 0.01);
+
+  group.add(mount, stem, ball);
+  return { group, tip: ball };
 }
 
 export function createSaikiModel(initialOutfit = 'school') {
   const root = new THREE.Group();
 
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf2cfb9, roughness: 0.68 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf3d1bc, roughness: 0.68 });
+  const earMat = new THREE.MeshStandardMaterial({ color: 0xeac2aa, roughness: 0.72 });
   const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
-  const pupilMat = new THREE.MeshStandardMaterial({ color: 0x3b1d4a, roughness: 0.25 });
+  const pupilMat = new THREE.MeshStandardMaterial({ color: 0x2f193d, roughness: 0.25 });
 
   const glassesMat = new THREE.MeshStandardMaterial({
     color: 0x22c55e,
-    emissive: 0x0d3b1e,
+    emissive: 0x0f3f21,
     roughness: 0.18,
-    metalness: 0.25,
+    metalness: 0.2,
     transparent: true,
-    opacity: 0.68,
+    opacity: 0.7,
   });
   const frameMat = new THREE.MeshStandardMaterial({
-    color: 0x14532d,
-    roughness: 0.4,
-    metalness: 0.4,
+    color: 0xeef2f7,
+    roughness: 0.35,
+    metalness: 0.25,
   });
 
+  const hairCapMat = new THREE.MeshStandardMaterial({
+    color: 0xe85a9c,
+    roughness: 0.5,
+    metalness: 0.04,
+  });
+
+  const limiterMountMat = new THREE.MeshStandardMaterial({
+    color: 0xf4f7fb,
+    roughness: 0.4,
+  });
   const limiterStemMat = new THREE.MeshStandardMaterial({
-    color: 0xe879a9,
-    roughness: 0.42,
-    metalness: 0.12,
+    color: 0xf1b5cf,
+    roughness: 0.38,
   });
-  const limiterTipMat = new THREE.MeshStandardMaterial({
-    color: 0xf9a8d4,
-    emissive: 0x4a1632,
-    roughness: 0.3,
-    metalness: 0.18,
-  });
-  const limiterPlugMat = new THREE.MeshStandardMaterial({
-    color: 0xd35f92,
-    roughness: 0.55,
+  const limiterBallMat = new THREE.MeshStandardMaterial({
+    color: 0xf38ab8,
+    emissive: 0x421229,
+    roughness: 0.26,
   });
 
   const torsoMat = new THREE.MeshStandardMaterial({ roughness: 0.62 });
@@ -503,16 +482,24 @@ export function createSaikiModel(initialOutfit = 'school') {
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 2.13, 0);
 
-  const headCore = new THREE.Mesh(new THREE.SphereGeometry(0.33, 18, 16), skinMat);
-  headCore.scale.set(0.98, 1.09, 1.01);
+  const headCore = new THREE.Mesh(new THREE.SphereGeometry(0.328, 20, 18), skinMat);
+  headCore.scale.set(0.96, 1.07, 0.99);
   headCore.position.y = 0.03;
   headGroup.add(headCore);
 
+  // Уши с лёгким контактом по краю боковых прядей.
+  [-1, 1].forEach((sign) => {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), earMat);
+    ear.scale.set(0.55, 1.15, 0.85);
+    ear.position.set(sign * 0.315, -0.02, -0.01);
+    headGroup.add(ear);
+  });
+
   function buildEye(sign) {
     const eye = new THREE.Group();
-    eye.position.set(sign * 0.125, -0.01, 0.312);
+    eye.position.set(sign * 0.122, -0.01, 0.308);
     const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), eyeWhiteMat);
-    sclera.scale.set(1.15, 0.82, 0.45);
+    sclera.scale.set(1.18, 0.78, 0.45);
     const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), pupilMat);
     pupil.position.set(0, 0, 0.018);
     eye.add(sclera, pupil);
@@ -520,25 +507,31 @@ export function createSaikiModel(initialOutfit = 'school') {
   }
   headGroup.add(buildEye(-1), buildEye(1));
 
-  const lensGeo = new THREE.BoxGeometry(0.195, 0.105, 0.014);
-  const frameGeo = new THREE.BoxGeometry(0.212, 0.122, 0.01);
+  // Зелёные очки в светлой оправе, прижатые к лицу.
+  const lensGeo = new THREE.BoxGeometry(0.195, 0.102, 0.012);
+  const frameGeo = new THREE.BoxGeometry(0.214, 0.122, 0.01);
   const leftFrame = new THREE.Mesh(frameGeo, frameMat);
-  leftFrame.position.set(-0.125, -0.01, 0.336);
+  leftFrame.position.set(-0.122, -0.01, 0.33);
   const rightFrame = new THREE.Mesh(frameGeo, frameMat);
-  rightFrame.position.set(0.125, -0.01, 0.336);
+  rightFrame.position.set(0.122, -0.01, 0.33);
   const leftLens = new THREE.Mesh(lensGeo, glassesMat);
-  leftLens.position.set(-0.125, -0.01, 0.343);
+  leftLens.position.set(-0.122, -0.01, 0.337);
   const rightLens = new THREE.Mesh(lensGeo, glassesMat);
-  rightLens.position.set(0.125, -0.01, 0.343);
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.026, 0.014), frameMat);
-  bridge.position.set(0, 0.004, 0.338);
+  rightLens.position.set(0.122, -0.01, 0.337);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.026, 0.014), frameMat);
+  bridge.position.set(0, 0.002, 0.332);
   headGroup.add(leftFrame, rightFrame, leftLens, rightLens, bridge);
 
-  const hairInstanced = buildHairInstancedMesh();
-  headGroup.add(hairInstanced);
+  // Гибрид: гладкий колпак под затылок/макушку + InstancedMesh для силуэта чёлки, боков и зубчиков.
+  const hairCap = new THREE.Mesh(buildHairCapGeometry(), hairCapMat);
+  hairCap.position.y = 0.03;
+  headGroup.add(hairCap);
 
-  const leftLimiter = buildLimiter(-1, limiterPlugMat, limiterStemMat, limiterTipMat);
-  const rightLimiter = buildLimiter(1, limiterPlugMat, limiterStemMat, limiterTipMat);
+  const hairSilhouette = buildHairSilhouetteInstancedMesh();
+  headGroup.add(hairSilhouette);
+
+  const leftLimiter = buildLimiter(-1, limiterMountMat, limiterStemMat, limiterBallMat);
+  const rightLimiter = buildLimiter(1, limiterMountMat, limiterStemMat, limiterBallMat);
   headGroup.add(leftLimiter.group, rightLimiter.group);
 
   root.add(headGroup);
@@ -598,4 +591,3 @@ export function createSaikiModel(initialOutfit = 'school') {
     updateIdle,
   };
 }
-
