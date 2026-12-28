@@ -10,6 +10,7 @@ export function createInitialState() {
     characters: {},
     outfit: 'default',
     cameraMode: 'third', // 'first' | 'third'
+    mode: 'menu', // 'menu' | 'game'
     status: 'active', // 'active' | 'defeat' | 'victory'
   };
 }
@@ -39,12 +40,17 @@ export function resetRunState(state = gameState, keepMeta = true) {
   const cameraMode = keepMeta ? state.cameraMode : fresh.cameraMode;
 
   Object.keys(state).forEach((key) => delete state[key]);
-  Object.assign(state, fresh, { outfit, cameraMode });
+  Object.assign(state, fresh, { outfit, cameraMode, mode: 'menu' });
   return state;
 }
 
 export function setOutfit(outfitId, state = gameState) {
   state.outfit = outfitId;
+}
+
+export function setGameMode(mode, state = gameState) {
+  state.mode = mode === 'game' ? 'game' : 'menu';
+  return state.mode;
 }
 
 export function toggleCameraMode(state = gameState) {
