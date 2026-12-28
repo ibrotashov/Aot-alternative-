@@ -1,201 +1,398 @@
 import * as THREE from 'three';
 
 export const OUTFITS = Object.freeze({
-  default: {
-    id: 'default',
+  school: {
+    id: 'school',
     label: 'Школьная форма',
-    torso: 0x2c3345,
-    accent: 0x5c6f9c,
-    pants: 0x1d222e,
-    shoes: 0x3b2820,
-    scarfOrTrim: 0xd96b9a,
+    torso: 0x2a3246,
+    accent: 0x4f6494,
+    pants: 0x1b202d,
+    sock: 0xdbe2ee,
+    shoe: 0x2b1d17,
+    sole: 0x121316,
+    trim: 0xe879a9,
+    shoeStyle: 'loafer',
+    showLapels: true,
+    showPocket: true,
+    showStripe: false,
+    showCuffs: true,
+    showBelt: true,
+    showAuraTrim: false,
   },
   casual: {
     id: 'casual',
     label: 'Повседневная',
-    torso: 0xe6e8ee,
-    accent: 0x232733,
-    pants: 0x2b3548,
-    shoes: 0xf2f4f8,
-    scarfOrTrim: 0xd96b9a,
+    torso: 0xe7ebf2,
+    accent: 0x3b4863,
+    pants: 0x2a364d,
+    sock: 0xf4f6fa,
+    shoe: 0x394b6b,
+    sole: 0xf4f6fa,
+    trim: 0xe879a9,
+    shoeStyle: 'sneaker',
+    showLapels: false,
+    showPocket: true,
+    showStripe: false,
+    showCuffs: true,
+    showBelt: true,
+    showAuraTrim: false,
   },
   sport: {
     id: 'sport',
     label: 'Спортивный костюм',
-    torso: 0x1b1e26,
-    accent: 0xf2f4f8,
-    pants: 0x151820,
-    shoes: 0xd96b9a,
-    scarfOrTrim: 0x48d1a6,
+    torso: 0x1a1f2b,
+    accent: 0x27b58d,
+    pants: 0x141822,
+    sock: 0xffffff,
+    shoe: 0xe879a9,
+    sole: 0xdbe2ee,
+    trim: 0x48e5b8,
+    shoeStyle: 'runner',
+    showLapels: false,
+    showPocket: false,
+    showStripe: true,
+    showCuffs: true,
+    showBelt: false,
+    showAuraTrim: false,
   },
   psychic: {
     id: 'psychic',
     label: 'Экстрасенс',
-    torso: 0x4a2040,
-    accent: 0xd96b9a,
-    pants: 0x181524,
-    shoes: 0x8b5cf6,
-    scarfOrTrim: 0x7ef9c8,
+    torso: 0x3b1a38,
+    accent: 0xa855f7,
+    pants: 0x161224,
+    sock: 0x7ef9c8,
+    shoe: 0x24193b,
+    sole: 0x7ef9c8,
+    trim: 0xf472b6,
+    shoeStyle: 'boots',
+    showLapels: true,
+    showPocket: false,
+    showStripe: true,
+    showCuffs: true,
+    showBelt: true,
+    showAuraTrim: true,
   },
 });
 
-export function createSaikiModel(initialOutfit = 'default') {
+function resolveOutfit(outfitId) {
+  if (outfitId === 'default') return OUTFITS.school;
+  return OUTFITS[outfitId] || OUTFITS.school;
+}
+
+export function createSaikiModel(initialOutfit = 'school') {
   const root = new THREE.Group();
 
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf3d2be, roughness: 0.7 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0xe879a9, roughness: 0.55 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf2cfb9, roughness: 0.68 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0xe879a9, roughness: 0.52 });
+  const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+  const pupilMat = new THREE.MeshStandardMaterial({ color: 0x3b1d4a, roughness: 0.25 });
+
   const glassesMat = new THREE.MeshStandardMaterial({
     color: 0x22c55e,
-    emissive: 0x0b3b1e,
-    roughness: 0.25,
-    metalness: 0.35,
+    emissive: 0x0d3b1e,
+    roughness: 0.18,
+    metalness: 0.25,
+    transparent: true,
+    opacity: 0.66,
   });
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.4, metalness: 0.4 });
+
   const antennaMat = new THREE.MeshStandardMaterial({
     color: 0xfacc15,
-    emissive: 0x5c4200,
-    roughness: 0.3,
+    emissive: 0x5c3f00,
+    roughness: 0.28,
+    metalness: 0.2,
   });
 
-  const torsoMat = new THREE.MeshStandardMaterial({ roughness: 0.65 });
-  const accentMat = new THREE.MeshStandardMaterial({ roughness: 0.6 });
-  const pantsMat = new THREE.MeshStandardMaterial({ roughness: 0.75 });
-  const shoesMat = new THREE.MeshStandardMaterial({ roughness: 0.7 });
-  const trimMat = new THREE.MeshStandardMaterial({ roughness: 0.5 });
+  const torsoMat = new THREE.MeshStandardMaterial({ roughness: 0.62 });
+  const accentMat = new THREE.MeshStandardMaterial({ roughness: 0.55 });
+  const pantsMat = new THREE.MeshStandardMaterial({ roughness: 0.72 });
+  const sockMat = new THREE.MeshStandardMaterial({ roughness: 0.78 });
+  const shoeMat = new THREE.MeshStandardMaterial({ roughness: 0.52 });
+  const soleMat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+  const trimMat = new THREE.MeshStandardMaterial({ roughness: 0.45 });
 
-  // Ноги
-  const legGeo = new THREE.CapsuleGeometry(0.14, 0.62, 6, 10);
-  const shoeGeo = new THREE.BoxGeometry(0.32, 0.18, 0.46);
+  // Ноги: штанины + носки + обувь с подошвой
+  function buildLeg(side) {
+    const sign = side === 'left' ? -1 : 1;
+    const legGroup = new THREE.Group();
+    legGroup.position.set(sign * 0.21, 0, 0);
 
-  const leftLeg = new THREE.Mesh(legGeo, pantsMat);
-  leftLeg.position.set(-0.22, 0.52, 0);
-  const rightLeg = new THREE.Mesh(legGeo, pantsMat);
-  rightLeg.position.set(0.22, 0.52, 0);
+    const trouser = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.125, 0.78, 14), pantsMat);
+    trouser.position.y = 0.58;
+    legGroup.add(trouser);
 
-  const leftShoe = new THREE.Mesh(shoeGeo, shoesMat);
-  leftShoe.position.set(-0.22, 0.1, 0.06);
-  const rightShoe = new THREE.Mesh(shoeGeo, shoesMat);
-  rightShoe.position.set(0.22, 0.1, 0.06);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.132, 0.06, 14), pantsMat);
+    cuff.position.y = 0.22;
+    legGroup.add(cuff);
 
-  root.add(leftLeg, rightLeg, leftShoe, rightShoe);
+    const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.108, 0.14, 14), sockMat);
+    sock.position.y = 0.15;
+    legGroup.add(sock);
 
-  // Тело
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.58, 8, 12), torsoMat);
-  torso.position.set(0, 1.32, 0);
-  root.add(torso);
+    const shoeGroup = new THREE.Group();
+    shoeGroup.position.set(0, 0.04, 0.07);
 
-  // Полоса/акцент на груди
-  const chestStripe = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.12, 0.56), accentMat);
-  chestStripe.position.set(0, 1.46, 0.04);
-  const collarTrim = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.09, 0.52), trimMat);
-  collarTrim.position.set(0, 1.66, 0.03);
-  root.add(chestStripe, collarTrim);
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.07, 0.48), soleMat);
+    sole.position.y = 0.035;
+    shoeGroup.add(sole);
 
-  // Руки
-  const armGeo = new THREE.CapsuleGeometry(0.11, 0.52, 6, 10);
-  const handGeo = new THREE.SphereGeometry(0.12, 10, 10);
+    const loaferUpper = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.11, 0.44), shoeMat);
+    loaferUpper.position.set(0, 0.11, -0.01);
+    const loaferStrap = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.04, 0.08), trimMat);
+    loaferStrap.position.set(0, 0.15, 0.08);
 
-  const leftArmGroup = new THREE.Group();
-  leftArmGroup.position.set(-0.48, 1.62, 0);
-  const leftArm = new THREE.Mesh(armGeo, accentMat);
-  leftArm.position.y = -0.32;
-  const leftHand = new THREE.Mesh(handGeo, skinMat);
-  leftHand.position.y = -0.64;
-  leftArmGroup.add(leftArm, leftHand);
+    const sneakerUpper = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.14, 0.46), shoeMat);
+    sneakerUpper.position.set(0, 0.12, 0);
+    const sneakerStripe = new THREE.Mesh(new THREE.BoxGeometry(0.285, 0.04, 0.34), accentMat);
+    sneakerStripe.position.set(0, 0.1, 0);
 
-  const rightArmGroup = new THREE.Group();
-  rightArmGroup.position.set(0.48, 1.62, 0);
-  const rightArm = new THREE.Mesh(armGeo, accentMat);
-  rightArm.position.y = -0.32;
-  const rightHand = new THREE.Mesh(handGeo, skinMat);
-  rightHand.position.y = -0.64;
-  rightArmGroup.add(rightArm, rightHand);
+    const runnerUpper = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.13, 0.48), shoeMat);
+    runnerUpper.position.set(0, 0.115, 0.01);
+    const runnerFin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.14), trimMat);
+    runnerFin.position.set(0, 0.14, -0.2);
 
-  root.add(leftArmGroup, rightArmGroup);
+    const bootsUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.14, 0.24, 14), shoeMat);
+    bootsUpper.position.set(0, 0.16, -0.05);
+    const bootsToe = new THREE.Mesh(new THREE.SphereGeometry(0.135, 12, 10), shoeMat);
+    bootsToe.scale.set(1.02, 0.72, 1.35);
+    bootsToe.position.set(0, 0.11, 0.1);
 
-  // Голова
-  const headGroup = new THREE.Group();
-  headGroup.position.set(0, 2.15, 0);
+    shoeGroup.add(loaferUpper, loaferStrap, sneakerUpper, sneakerStripe, runnerUpper, runnerFin, bootsUpper, bootsToe);
+    legGroup.add(shoeGroup);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 18, 16), skinMat);
-  head.scale.set(0.96, 1.04, 0.96);
-  headGroup.add(head);
-
-  // Розовые волосы (шапка + пряди)
-  const hairCap = new THREE.Mesh(
-    new THREE.SphereGeometry(0.41, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.62),
-    hairMat
-  );
-  hairCap.position.set(0, 0.06, -0.02);
-  headGroup.add(hairCap);
-
-  const fringeGeo = new THREE.ConeGeometry(0.11, 0.28, 6);
-  for (let i = -2; i <= 2; i += 1) {
-    const strand = new THREE.Mesh(fringeGeo, hairMat);
-    strand.position.set(i * 0.13, 0.16, 0.31);
-    strand.rotation.x = Math.PI - 0.35;
-    strand.rotation.z = -i * 0.12;
-    headGroup.add(strand);
+    return {
+      group: legGroup,
+      setStyle(style) {
+        loaferUpper.visible = style === 'loafer';
+        loaferStrap.visible = style === 'loafer';
+        sneakerUpper.visible = style === 'sneaker';
+        sneakerStripe.visible = style === 'sneaker';
+        runnerUpper.visible = style === 'runner';
+        runnerFin.visible = style === 'runner';
+        bootsUpper.visible = style === 'boots';
+        bootsToe.visible = style === 'boots';
+      },
+    };
   }
 
-  // Зелёные очки
-  const lensGeo = new THREE.BoxGeometry(0.24, 0.14, 0.06);
+  const leftLeg = buildLeg('left');
+  const rightLeg = buildLeg('right');
+  root.add(leftLeg.group, rightLeg.group);
+
+  // Торс + воротник + лацканы + пояс + акценты
+  const shouldersGroup = new THREE.Group();
+  shouldersGroup.position.set(0, 1.35, 0);
+  root.add(shouldersGroup);
+
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.78, 16), torsoMat);
+  torso.position.y = 0.02;
+  shouldersGroup.add(torso);
+
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.292, 0.292, 0.08, 16), accentMat);
+  belt.position.y = -0.34;
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.05), trimMat);
+  buckle.position.set(0, -0.34, 0.28);
+  shouldersGroup.add(belt, buckle);
+
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.045, 10, 20), trimMat);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 0.41;
+  shouldersGroup.add(collar);
+
+  const leftLapel = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.04), accentMat);
+  leftLapel.position.set(-0.11, 0.24, 0.29);
+  leftLapel.rotation.z = -0.22;
+  const rightLapel = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.04), accentMat);
+  rightLapel.position.set(0.11, 0.24, 0.29);
+  rightLapel.rotation.z = 0.22;
+  shouldersGroup.add(leftLapel, rightLapel);
+
+  const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.14, 0.04), accentMat);
+  pocket.position.set(-0.15, 0.04, 0.3);
+  shouldersGroup.add(pocket);
+
+  const leftStripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.74, 0.08), trimMat);
+  leftStripe.position.set(-0.3, 0.02, 0);
+  const rightStripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.74, 0.08), trimMat);
+  rightStripe.position.set(0.3, 0.02, 0);
+  shouldersGroup.add(leftStripe, rightStripe);
+
+  const auraRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.018, 8, 32), trimMat);
+  auraRing.rotation.x = Math.PI / 2;
+  auraRing.position.y = 0.16;
+  shouldersGroup.add(auraRing);
+
+  // Руки с плечевыми шарнирами (дельта), манжетами и кистями
+  function buildArm(side) {
+    const sign = side === 'left' ? -1 : 1;
+    const pivot = new THREE.Group();
+    pivot.position.set(sign * 0.39, 0.27, 0);
+
+    const shoulderJoint = new THREE.Mesh(new THREE.SphereGeometry(0.135, 14, 12), torsoMat);
+    pivot.add(shoulderJoint);
+
+    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.105, 0.34, 12), torsoMat);
+    upperArm.position.y = -0.19;
+    pivot.add(upperArm);
+
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.112, 0.06, 12), accentMat);
+    cuff.position.y = -0.35;
+    pivot.add(cuff);
+
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.088, 0.28, 12), skinMat);
+    forearm.position.y = -0.5;
+    pivot.add(forearm);
+
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), skinMat);
+    hand.position.y = -0.66;
+    pivot.add(hand);
+
+    return { pivot, cuff };
+  }
+
+  const leftArm = buildArm('left');
+  const rightArm = buildArm('right');
+  shouldersGroup.add(leftArm.pivot, rightArm.pivot);
+
+  // Голова, глаза под прозрачными зелёными очками, волосы из прядей, антенны у висков
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 2.13, 0);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 18), skinMat);
+  head.scale.set(0.95, 1.03, 0.96);
+  headGroup.add(head);
+
+  // Глаза (читаются сквозь зазор и прозрачность линз)
+  function buildEye(sign) {
+    const eye = new THREE.Group();
+    eye.position.set(sign * 0.135, 0.01, 0.33);
+    const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), eyeWhiteMat);
+    sclera.scale.set(1.15, 0.85, 0.55);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), pupilMat);
+    pupil.position.set(0, 0, 0.024);
+    eye.add(sclera, pupil);
+    return eye;
+  }
+  headGroup.add(buildEye(-1), buildEye(1));
+
+  // Очки с оправой и лёгким зазором
+  const lensGeo = new THREE.BoxGeometry(0.21, 0.125, 0.025);
+  const frameGeo = new THREE.BoxGeometry(0.23, 0.145, 0.015);
+  const leftFrame = new THREE.Mesh(frameGeo, frameMat);
+  leftFrame.position.set(-0.135, 0.01, 0.375);
+  const rightFrame = new THREE.Mesh(frameGeo, frameMat);
+  rightFrame.position.set(0.135, 0.01, 0.375);
   const leftLens = new THREE.Mesh(lensGeo, glassesMat);
-  leftLens.position.set(-0.14, 0.02, 0.36);
+  leftLens.position.set(-0.135, 0.01, 0.386);
   const rightLens = new THREE.Mesh(lensGeo, glassesMat);
-  rightLens.position.set(0.14, 0.02, 0.36);
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.05), glassesMat);
-  bridge.position.set(0, 0.03, 0.36);
-  headGroup.add(leftLens, rightLens, bridge);
+  rightLens.position.set(0.135, 0.01, 0.386);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.035, 0.025), frameMat);
+  bridge.position.set(0, 0.025, 0.378);
+  headGroup.add(leftFrame, rightFrame, leftLens, rightLens, bridge);
 
-  // Две антенны-ограничители
-  const stemGeo = new THREE.CylinderGeometry(0.022, 0.028, 0.28, 8);
-  const tipGeo = new THREE.OctahedronGeometry(0.085, 0);
+  // Затылок и боковые пряди
+  const backHair = new THREE.Mesh(
+    new THREE.SphereGeometry(0.39, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.68),
+    hairMat
+  );
+  backHair.position.set(0, 0.06, -0.05);
+  backHair.rotation.x = -0.22;
+  headGroup.add(backHair);
 
-  const leftAntenna = new THREE.Group();
-  leftAntenna.position.set(-0.14, 0.42, 0.04);
-  leftAntenna.rotation.z = 0.22;
-  const leftStem = new THREE.Mesh(stemGeo, antennaMat);
-  leftStem.position.y = 0.14;
-  const leftTip = new THREE.Mesh(tipGeo, antennaMat);
-  leftTip.position.y = 0.31;
-  leftAntenna.add(leftStem, leftTip);
+  const sideStrandGeo = new THREE.ConeGeometry(0.09, 0.34, 7);
+  [-1, 1].forEach((sign) => {
+    const sideLock = new THREE.Mesh(sideStrandGeo, hairMat);
+    sideLock.position.set(sign * 0.35, 0.02, 0.05);
+    sideLock.rotation.z = sign * 0.18;
+    sideLock.rotation.x = Math.PI - 0.08;
+    headGroup.add(sideLock);
+  });
 
-  const rightAntenna = new THREE.Group();
-  rightAntenna.position.set(0.14, 0.42, 0.04);
-  rightAntenna.rotation.z = -0.22;
-  const rightStem = new THREE.Mesh(stemGeo, antennaMat);
-  rightStem.position.y = 0.14;
-  const rightTip = new THREE.Mesh(tipGeo, antennaMat);
-  rightTip.position.y = 0.31;
-  rightAntenna.add(rightStem, rightTip);
+  // Чёлка с центральным пробором (не перекрывает глаза наглухо)
+  const bangConfigs = [
+    { x: -0.25, rotZ: 0.34, len: 0.24 },
+    { x: -0.14, rotZ: 0.22, len: 0.19 },
+    { x: 0.14, rotZ: -0.22, len: 0.19 },
+    { x: 0.25, rotZ: -0.34, len: 0.24 },
+  ];
+  bangConfigs.forEach((cfg) => {
+    const lock = new THREE.Mesh(new THREE.ConeGeometry(0.078, cfg.len, 6), hairMat);
+    lock.position.set(cfg.x, 0.22, 0.31);
+    lock.rotation.x = Math.PI - 0.28;
+    lock.rotation.z = cfg.rotZ;
+    headGroup.add(lock);
+  });
 
-  headGroup.add(leftAntenna, rightAntenna);
+  // Антенны-ограничители ближе к вискам с посадкой в «гнёзда»
+  function buildAntenna(sign) {
+    const group = new THREE.Group();
+    group.position.set(sign * 0.23, 0.32, 0.04);
+    group.rotation.z = -sign * 0.36;
+
+    const socket = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), hairMat);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.24, 8), antennaMat);
+    stem.position.y = 0.13;
+    const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.072, 0), antennaMat);
+    tip.position.y = 0.28;
+
+    group.add(socket, stem, tip);
+    return { group, tip };
+  }
+
+  const leftAntenna = buildAntenna(-1);
+  const rightAntenna = buildAntenna(1);
+  headGroup.add(leftAntenna.group, rightAntenna.group);
+
   root.add(headGroup);
 
-  // Подставка для ориентации в меню
+  // Подиум
   const pedestal = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.85, 0.95, 0.08, 28),
-    new THREE.MeshStandardMaterial({ color: 0x263044, roughness: 0.5, metalness: 0.2 })
+    new THREE.CylinderGeometry(0.78, 0.9, 0.08, 32),
+    new THREE.MeshStandardMaterial({ color: 0x222c3f, roughness: 0.55, metalness: 0.2 })
   );
   pedestal.position.y = -0.02;
   root.add(pedestal);
 
   function applyOutfit(outfitId) {
-    const preset = OUTFITS[outfitId] || OUTFITS.default;
+    const preset = resolveOutfit(outfitId);
     torsoMat.color.setHex(preset.torso);
     accentMat.color.setHex(preset.accent);
     pantsMat.color.setHex(preset.pants);
-    shoesMat.color.setHex(preset.shoes);
-    trimMat.color.setHex(preset.scarfOrTrim);
+    sockMat.color.setHex(preset.sock);
+    shoeMat.color.setHex(preset.shoe);
+    soleMat.color.setHex(preset.sole);
+    trimMat.color.setHex(preset.trim);
+
+    leftLapel.visible = preset.showLapels;
+    rightLapel.visible = preset.showLapels;
+    pocket.visible = preset.showPocket;
+    leftStripe.visible = preset.showStripe;
+    rightStripe.visible = preset.showStripe;
+    leftArm.cuff.visible = preset.showCuffs;
+    rightArm.cuff.visible = preset.showCuffs;
+    belt.visible = preset.showBelt;
+    buckle.visible = preset.showBelt;
+    auraRing.visible = preset.showAuraTrim;
+
+    leftLeg.setStyle(preset.shoeStyle);
+    rightLeg.setStyle(preset.shoeStyle);
   }
 
   function updateIdle(elapsed, autoRotate = true) {
     if (autoRotate) {
-      root.rotation.y += 0.008;
+      root.rotation.y += 0.007;
     }
-    root.position.y = Math.sin(elapsed * 2.1) * 0.035;
-    leftAntenna.rotation.x = Math.sin(elapsed * 3.4) * 0.08;
-    rightAntenna.rotation.x = Math.cos(elapsed * 3.4) * 0.08;
+    root.position.y = Math.sin(elapsed * 2.0) * 0.025;
+    shouldersGroup.rotation.y = Math.sin(elapsed * 1.35) * 0.07;
+    leftArm.pivot.rotation.z = 0.06 + Math.sin(elapsed * 1.8) * 0.04;
+    rightArm.pivot.rotation.z = -0.06 - Math.sin(elapsed * 1.8) * 0.04;
+    leftAntenna.tip.rotation.y = elapsed * 1.6;
+    rightAntenna.tip.rotation.y = -elapsed * 1.6;
+    if (auraRing.visible) {
+      auraRing.rotation.z = elapsed * 0.8;
+    }
   }
 
   applyOutfit(initialOutfit);
