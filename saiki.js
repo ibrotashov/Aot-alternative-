@@ -84,7 +84,8 @@ export function createSaikiModel(initialOutfit = 'school') {
   const root = new THREE.Group();
 
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xf2cfb9, roughness: 0.68 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0xe879a9, roughness: 0.52 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0xe879a9, roughness: 0.54 });
+  const hairDarkMat = new THREE.MeshStandardMaterial({ color: 0xc85a8c, roughness: 0.6 });
   const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
   const pupilMat = new THREE.MeshStandardMaterial({ color: 0x3b1d4a, roughness: 0.25 });
 
@@ -98,11 +99,16 @@ export function createSaikiModel(initialOutfit = 'school') {
   });
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.4, metalness: 0.4 });
 
-  const antennaMat = new THREE.MeshStandardMaterial({
-    color: 0xfacc15,
-    emissive: 0x5c3f00,
-    roughness: 0.28,
-    metalness: 0.2,
+  const limiterStemMat = new THREE.MeshStandardMaterial({
+    color: 0xe879a9,
+    roughness: 0.42,
+    metalness: 0.12,
+  });
+  const limiterTipMat = new THREE.MeshStandardMaterial({
+    color: 0xf9a8d4,
+    emissive: 0x4a1632,
+    roughness: 0.3,
+    metalness: 0.18,
   });
 
   const torsoMat = new THREE.MeshStandardMaterial({ roughness: 0.62 });
@@ -262,88 +268,110 @@ export function createSaikiModel(initialOutfit = 'school') {
   const rightArm = buildArm('right');
   shouldersGroup.add(leftArm.pivot, rightArm.pivot);
 
+  // Голова, многослойная причёска и ограничители
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 2.13, 0);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 18), skinMat);
-  head.scale.set(0.95, 1.03, 0.96);
-  headGroup.add(head);
+  // Базовая голова: чуть зауженная верхняя часть, чтобы волосы не раздувались шапкой
+  const lowerHead = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), skinMat);
+  lowerHead.scale.set(0.95, 0.88, 0.96);
+  lowerHead.position.y = -0.04;
+  const upperHead = new THREE.Mesh(new THREE.SphereGeometry(0.305, 16, 12), skinMat);
+  upperHead.scale.set(0.96, 0.85, 0.95);
+  upperHead.position.y = 0.11;
+  headGroup.add(lowerHead, upperHead);
 
+  // Глаза под очками
   function buildEye(sign) {
     const eye = new THREE.Group();
-    eye.position.set(sign * 0.135, 0.01, 0.33);
-    const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), eyeWhiteMat);
-    sclera.scale.set(1.15, 0.85, 0.55);
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), pupilMat);
-    pupil.position.set(0, 0, 0.024);
+    eye.position.set(sign * 0.13, -0.01, 0.31);
+    const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), eyeWhiteMat);
+    sclera.scale.set(1.15, 0.82, 0.5);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), pupilMat);
+    pupil.position.set(0, 0, 0.022);
     eye.add(sclera, pupil);
     return eye;
   }
   headGroup.add(buildEye(-1), buildEye(1));
 
-  const lensGeo = new THREE.BoxGeometry(0.21, 0.125, 0.025);
-  const frameGeo = new THREE.BoxGeometry(0.23, 0.145, 0.015);
+  // Зелёные очки с лёгким зазором ниже чёлки
+  const lensGeo = new THREE.BoxGeometry(0.205, 0.115, 0.022);
+  const frameGeo = new THREE.BoxGeometry(0.225, 0.135, 0.014);
   const leftFrame = new THREE.Mesh(frameGeo, frameMat);
-  leftFrame.position.set(-0.135, 0.01, 0.375);
+  leftFrame.position.set(-0.13, -0.01, 0.35);
   const rightFrame = new THREE.Mesh(frameGeo, frameMat);
-  rightFrame.position.set(0.135, 0.01, 0.375);
+  rightFrame.position.set(0.13, -0.01, 0.35);
   const leftLens = new THREE.Mesh(lensGeo, glassesMat);
-  leftLens.position.set(-0.135, 0.01, 0.386);
+  leftLens.position.set(-0.13, -0.01, 0.36);
   const rightLens = new THREE.Mesh(lensGeo, glassesMat);
-  rightLens.position.set(0.135, 0.01, 0.386);
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.035, 0.025), frameMat);
-  bridge.position.set(0, 0.025, 0.378);
+  rightLens.position.set(0.13, -0.01, 0.36);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.03, 0.022), frameMat);
+  bridge.position.set(0, 0.005, 0.352);
   headGroup.add(leftFrame, rightFrame, leftLens, rightLens, bridge);
 
-  const backHair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.39, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.68),
-    hairMat
-  );
-  backHair.position.set(0, 0.06, -0.05);
-  backHair.rotation.x = -0.22;
-  headGroup.add(backHair);
+  // Слой 1: объёмный затылок (без сплошного шлема вокруг макушки)
+  const backVolume = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 12), hairDarkMat);
+  backVolume.scale.set(0.98, 1.02, 0.78);
+  backVolume.position.set(0, 0.06, -0.13);
+  headGroup.add(backVolume);
 
-  const sideStrandGeo = new THREE.ConeGeometry(0.09, 0.34, 7);
+  // Слой 2: прижатые к черепу боковые пряди (без «крыльев» на висках)
+  const sideLockGeo = new THREE.ConeGeometry(0.075, 0.34, 6);
   [-1, 1].forEach((sign) => {
-    const sideLock = new THREE.Mesh(sideStrandGeo, hairMat);
-    sideLock.position.set(sign * 0.35, 0.02, 0.05);
-    sideLock.rotation.z = sign * 0.18;
-    sideLock.rotation.x = Math.PI - 0.08;
-    headGroup.add(sideLock);
+    const upperSide = new THREE.Mesh(sideLockGeo, hairMat);
+    upperSide.position.set(sign * 0.31, 0.05, -0.02);
+    upperSide.rotation.z = sign * 0.14;
+    upperSide.rotation.x = Math.PI - 0.05;
+
+    const lowerSide = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.24, 6), hairDarkMat);
+    lowerSide.position.set(sign * 0.29, -0.11, 0.04);
+    lowerSide.rotation.z = sign * 0.09;
+    lowerSide.rotation.x = Math.PI;
+    headGroup.add(upperSide, lowerSide);
   });
 
-  const bangConfigs = [
-    { x: -0.25, rotZ: 0.34, len: 0.24 },
-    { x: -0.14, rotZ: 0.22, len: 0.19 },
-    { x: 0.14, rotZ: -0.22, len: 0.19 },
-    { x: 0.25, rotZ: -0.34, len: 0.24 },
+  // Слой 3: рваная асимметричная чёлка (9 прядей разной длины с просветами над очками)
+  const bangsSpec = [
+    { x: -0.26, y: 0.25, z: 0.23, len: 0.24, rad: 0.065, rotZ: 0.34, rotX: -0.32, dark: false },
+    { x: -0.2, y: 0.28, z: 0.27, len: 0.18, rad: 0.055, rotZ: 0.24, rotX: -0.25, dark: true },
+    { x: -0.13, y: 0.31, z: 0.29, len: 0.14, rad: 0.052, rotZ: 0.16, rotX: -0.2, dark: false },
+    { x: -0.06, y: 0.33, z: 0.3, len: 0.11, rad: 0.045, rotZ: 0.08, rotX: -0.16, dark: true },
+    { x: 0.02, y: 0.34, z: 0.3, len: 0.16, rad: 0.05, rotZ: -0.06, rotX: -0.18, dark: false },
+    { x: 0.1, y: 0.32, z: 0.29, len: 0.12, rad: 0.048, rotZ: -0.18, rotX: -0.2, dark: true },
+    { x: 0.17, y: 0.29, z: 0.28, len: 0.21, rad: 0.06, rotZ: -0.27, rotX: -0.28, dark: false },
+    { x: 0.23, y: 0.26, z: 0.25, len: 0.15, rad: 0.052, rotZ: -0.32, rotX: -0.26, dark: true },
+    { x: 0.28, y: 0.23, z: 0.2, len: 0.25, rad: 0.062, rotZ: -0.38, rotX: -0.32, dark: false },
   ];
-  bangConfigs.forEach((cfg) => {
-    const lock = new THREE.Mesh(new THREE.ConeGeometry(0.078, cfg.len, 6), hairMat);
-    lock.position.set(cfg.x, 0.22, 0.31);
-    lock.rotation.x = Math.PI - 0.28;
-    lock.rotation.z = cfg.rotZ;
-    headGroup.add(lock);
+  bangsSpec.forEach((b) => {
+    const strand = new THREE.Mesh(
+      new THREE.ConeGeometry(b.rad, b.len, 6),
+      b.dark ? hairDarkMat : hairMat
+    );
+    strand.position.set(b.x, b.y, b.z);
+    strand.rotation.x = Math.PI + b.rotX;
+    strand.rotation.z = b.rotZ;
+    headGroup.add(strand);
   });
 
-  function buildAntenna(sign) {
+  // Ограничители: тонкие, розовые, посажены глубже ближе к вискам
+  function buildLimiter(sign) {
     const group = new THREE.Group();
-    group.position.set(sign * 0.23, 0.32, 0.04);
-    group.rotation.z = -sign * 0.36;
+    group.position.set(sign * 0.255, 0.26, 0.02);
+    group.rotation.z = -sign * 0.42;
 
-    const socket = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), hairMat);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.24, 8), antennaMat);
-    stem.position.y = 0.13;
-    const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.072, 0), antennaMat);
-    tip.position.y = 0.28;
+    const rootPlug = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), hairDarkMat);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.017, 0.22, 6), limiterStemMat);
+    stem.position.y = 0.11;
+    const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 0), limiterTipMat);
+    tip.position.y = 0.24;
 
-    group.add(socket, stem, tip);
+    group.add(rootPlug, stem, tip);
     return { group, tip };
   }
 
-  const leftAntenna = buildAntenna(-1);
-  const rightAntenna = buildAntenna(1);
-  headGroup.add(leftAntenna.group, rightAntenna.group);
+  const leftLimiter = buildLimiter(-1);
+  const rightLimiter = buildLimiter(1);
+  headGroup.add(leftLimiter.group, rightLimiter.group);
 
   root.add(headGroup);
 
@@ -387,8 +415,8 @@ export function createSaikiModel(initialOutfit = 'school') {
     shouldersGroup.rotation.y = Math.sin(elapsed * 1.35) * 0.07;
     leftArm.pivot.rotation.z = 0.06 + Math.sin(elapsed * 1.8) * 0.04;
     rightArm.pivot.rotation.z = -0.06 - Math.sin(elapsed * 1.8) * 0.04;
-    leftAntenna.tip.rotation.y = elapsed * 1.6;
-    rightAntenna.tip.rotation.y = -elapsed * 1.6;
+    leftLimiter.tip.rotation.y = elapsed * 1.6;
+    rightLimiter.tip.rotation.y = -elapsed * 1.6;
     if (auraRing.visible) {
       auraRing.rotation.z = elapsed * 0.8;
     }
