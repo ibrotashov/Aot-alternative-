@@ -404,4 +404,63 @@ export function createSaikiModel(initialOutfit = 'school') {
 
   const leftLimiter = buildLimiter(-1, limiterMountMat, limiterStemMat, limiterBallMat);
   const rightLimiter = buildLimiter(1, limiterMountMat, limiterStemMat, limiterBallMat);
+  headGroup.add(leftLimiter.group, rightLimiter.group);
+
+  root.add(headGroup);
+
+  const pedestal = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.78, 0.9, 0.08, 32),
+    new THREE.MeshStandardMaterial({ color: 0x222c3f, roughness: 0.55, metalness: 0.2 })
+  );
+  pedestal.position.y = -0.02;
+  root.add(pedestal);
+
+  function applyOutfit(outfitId) {
+    const preset = resolveOutfit(outfitId);
+    torsoMat.color.setHex(preset.torso);
+    accentMat.color.setHex(preset.accent);
+    pantsMat.color.setHex(preset.pants);
+    sockMat.color.setHex(preset.sock);
+    shoeMat.color.setHex(preset.shoe);
+    soleMat.color.setHex(preset.sole);
+    trimMat.color.setHex(preset.trim);
+
+    leftLapel.visible = preset.showLapels;
+    rightLapel.visible = preset.showLapels;
+    pocket.visible = preset.showPocket;
+    leftStripe.visible = preset.showStripe;
+    rightStripe.visible = preset.showStripe;
+    leftArm.cuff.visible = preset.showCuffs;
+    rightArm.cuff.visible = preset.showCuffs;
+    belt.visible = preset.showBelt;
+    buckle.visible = preset.showBelt;
+    auraRing.visible = preset.showAuraTrim;
+
+    leftLeg.setStyle(preset.shoeStyle);
+    rightLeg.setStyle(preset.shoeStyle);
+  }
+
+  function updateIdle(elapsed, autoRotate = true) {
+    if (autoRotate) {
+      root.rotation.y += 0.007;
+    }
+    root.position.y = Math.sin(elapsed * 2.0) * 0.025;
+    shouldersGroup.rotation.y = Math.sin(elapsed * 1.35) * 0.07;
+    leftArm.pivot.rotation.z = 0.06 + Math.sin(elapsed * 1.8) * 0.04;
+    rightArm.pivot.rotation.z = -0.06 - Math.sin(elapsed * 1.8) * 0.04;
+    leftLimiter.tip.rotation.y = elapsed * 1.6;
+    rightLimiter.tip.rotation.y = -elapsed * 1.6;
+    if (auraRing.visible) {
+      auraRing.rotation.z = elapsed * 0.8;
+    }
+  }
+
+  applyOutfit(initialOutfit);
+
+  return {
+    group: root,
+    applyOutfit,
+    updateIdle,
+  };
+}
 
