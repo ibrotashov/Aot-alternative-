@@ -76,7 +76,7 @@ export const OUTFITS = Object.freeze({
 });
 
 function resolveOutfit(outfitId) {
-  if (outfitId === 'default') return OUTFITS.school;
+  if (!outfitId || outfitId === 'default') return OUTFITS.school;
   return OUTFITS[outfitId] || OUTFITS.school;
 }
 
@@ -113,7 +113,6 @@ export function createSaikiModel(initialOutfit = 'school') {
   const soleMat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
   const trimMat = new THREE.MeshStandardMaterial({ roughness: 0.45 });
 
-  // Ноги: штанины + носки + обувь с подошвой
   function buildLeg(side) {
     const sign = side === 'left' ? -1 : 1;
     const legGroup = new THREE.Group();
@@ -159,7 +158,16 @@ export function createSaikiModel(initialOutfit = 'school') {
     bootsToe.scale.set(1.02, 0.72, 1.35);
     bootsToe.position.set(0, 0.11, 0.1);
 
-    shoeGroup.add(loaferUpper, loaferStrap, sneakerUpper, sneakerStripe, runnerUpper, runnerFin, bootsUpper, bootsToe);
+    shoeGroup.add(
+      loaferUpper,
+      loaferStrap,
+      sneakerUpper,
+      sneakerStripe,
+      runnerUpper,
+      runnerFin,
+      bootsUpper,
+      bootsToe
+    );
     legGroup.add(shoeGroup);
 
     return {
@@ -181,7 +189,6 @@ export function createSaikiModel(initialOutfit = 'school') {
   const rightLeg = buildLeg('right');
   root.add(leftLeg.group, rightLeg.group);
 
-  // Торс + воротник + лацканы + пояс + акценты
   const shouldersGroup = new THREE.Group();
   shouldersGroup.position.set(0, 1.35, 0);
   root.add(shouldersGroup);
@@ -224,7 +231,6 @@ export function createSaikiModel(initialOutfit = 'school') {
   auraRing.position.y = 0.16;
   shouldersGroup.add(auraRing);
 
-  // Руки с плечевыми шарнирами (дельта), манжетами и кистями
   function buildArm(side) {
     const sign = side === 'left' ? -1 : 1;
     const pivot = new THREE.Group();
@@ -256,7 +262,6 @@ export function createSaikiModel(initialOutfit = 'school') {
   const rightArm = buildArm('right');
   shouldersGroup.add(leftArm.pivot, rightArm.pivot);
 
-  // Голова, глаза под прозрачными зелёными очками, волосы из прядей, антенны у висков
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 2.13, 0);
 
@@ -264,7 +269,6 @@ export function createSaikiModel(initialOutfit = 'school') {
   head.scale.set(0.95, 1.03, 0.96);
   headGroup.add(head);
 
-  // Глаза (читаются сквозь зазор и прозрачность линз)
   function buildEye(sign) {
     const eye = new THREE.Group();
     eye.position.set(sign * 0.135, 0.01, 0.33);
@@ -277,7 +281,6 @@ export function createSaikiModel(initialOutfit = 'school') {
   }
   headGroup.add(buildEye(-1), buildEye(1));
 
-  // Очки с оправой и лёгким зазором
   const lensGeo = new THREE.BoxGeometry(0.21, 0.125, 0.025);
   const frameGeo = new THREE.BoxGeometry(0.23, 0.145, 0.015);
   const leftFrame = new THREE.Mesh(frameGeo, frameMat);
@@ -292,7 +295,6 @@ export function createSaikiModel(initialOutfit = 'school') {
   bridge.position.set(0, 0.025, 0.378);
   headGroup.add(leftFrame, rightFrame, leftLens, rightLens, bridge);
 
-  // Затылок и боковые пряди
   const backHair = new THREE.Mesh(
     new THREE.SphereGeometry(0.39, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.68),
     hairMat
@@ -310,7 +312,6 @@ export function createSaikiModel(initialOutfit = 'school') {
     headGroup.add(sideLock);
   });
 
-  // Чёлка с центральным пробором (не перекрывает глаза наглухо)
   const bangConfigs = [
     { x: -0.25, rotZ: 0.34, len: 0.24 },
     { x: -0.14, rotZ: 0.22, len: 0.19 },
@@ -325,7 +326,6 @@ export function createSaikiModel(initialOutfit = 'school') {
     headGroup.add(lock);
   });
 
-  // Антенны-ограничители ближе к вискам с посадкой в «гнёзда»
   function buildAntenna(sign) {
     const group = new THREE.Group();
     group.position.set(sign * 0.23, 0.32, 0.04);
@@ -347,7 +347,6 @@ export function createSaikiModel(initialOutfit = 'school') {
 
   root.add(headGroup);
 
-  // Подиум
   const pedestal = new THREE.Mesh(
     new THREE.CylinderGeometry(0.78, 0.9, 0.08, 32),
     new THREE.MeshStandardMaterial({ color: 0x222c3f, roughness: 0.55, metalness: 0.2 })
